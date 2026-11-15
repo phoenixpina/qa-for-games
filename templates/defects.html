@@ -10,8 +10,60 @@
 </section>
 
 <section class="content-card">
-    <h2>Report a Defect</h2>
+    <h2>Search and Filter Defects</h2>
+    <form method="get">
+        <label for="defect-search">Search</label>
+        <input id="defect-search" name="q" type="search"
+               value="{{ request.args.get('q', '') }}"
+               placeholder="Search defect titles, descriptions, tests, or suites">
 
+        <label for="severity-filter">Severity</label>
+        <select id="severity-filter" name="severity">
+            <option value="">All severities</option>
+            {% for value in ['Low', 'Medium', 'High', 'Critical'] %}
+                <option value="{{ value }}" {% if request.args.get('severity') == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="status-filter">Status</label>
+        <select id="status-filter" name="status">
+            <option value="">All statuses</option>
+            {% for value in ['Open', 'In Progress', 'Fixed', 'Closed'] %}
+                <option value="{{ value }}" {% if request.args.get('status') == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="button" type="submit">Search Defects</button>
+        {% if search_active %}
+            <a class="button" href="{{ url_for('defects') }}">Clear Search</a>
+        {% endif %}
+    </form>
+</section>
+
+{% if search_active %}
+<section class="content-card">
+    <h2>Defect Search Results</h2>
+    {% if search_results %}
+        {% for defect in search_results %}
+            <div class="project-item" id="defect-{{ defect['id'] }}">
+                <p class="eyebrow">{{ defect['project_name'] }} - {{ defect['suite_name'] or 'Unassigned' }}</p>
+                <h3>{{ defect['title'] }}</h3>
+                <p><strong>Test case:</strong> {{ defect['test_case_title'] }}</p>
+                <p><strong>Severity:</strong> {{ defect['severity'] }}</p>
+                <p><strong>Status:</strong> {{ defect['status'] }}</p>
+                {% if defect['suite_id'] %}
+                    <a class="button" href="{{ url_for('defect_suite_detail', suite_id=defect['suite_id']) }}#defect-{{ defect['id'] }}">Open Defect</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state"><p>No defects matched your search or filters.</p></div>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="content-card">
+    <h2>Report a Defect</h2>
     {% if failed_tests %}
         <form method="post">
             <label for="test_case_id">Failed test case</label>
@@ -65,9 +117,9 @@
     {% endif %}
 </section>
 
+{% if not search_active %}
 <section class="content-card">
     <h2>Defects by Test Suite</h2>
-
     {% if defect_suites %}
         <div class="suite-list">
             {% for suite in defect_suites %}
@@ -80,9 +132,7 @@
             {% endfor %}
         </div>
     {% else %}
-        <div class="empty-state">
-            <p>No defects have been reported yet.</p>
-        </div>
+        <div class="empty-state"><p>No defects have been reported yet.</p></div>
     {% endif %}
 </section>
 
@@ -101,5 +151,6 @@
         </div>
     {% endfor %}
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}

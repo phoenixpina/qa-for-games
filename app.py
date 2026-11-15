@@ -5,9 +5,30 @@ from database import DATABASE, initialize_database
 app = Flask(__name__)
 
 
+def get_reporting_stats():
+    connection = sqlite3.connect(DATABASE)
+    connection.row_factory = sqlite3.Row
+    stats = connection.execute(
+        """
+        SELECT
+            (SELECT COUNT(*) FROM test_cases) AS total_test_cases,
+            (SELECT COUNT(*) FROM test_executions) AS total_test_executions,
+            (SELECT COUNT(*) FROM test_executions WHERE result = 'Passed') AS passed_tests,
+            (SELECT COUNT(*) FROM test_executions WHERE result = 'Failed') AS failed_tests,
+            (SELECT COUNT(*) FROM test_executions WHERE result = 'Blocked') AS blocked_tests,
+            (SELECT COUNT(*) FROM defects WHERE status = 'Open') AS open_defects
+        """
+    ).fetchone()
+    connection.close()
+    return stats
+
+
 @app.route("/")
 def dashboard():
-    return render_template("dashboard.html")
+    return render_template(
+        "dashboard.html",
+        stats=get_reporting_stats()
+    )
 
 
 @app.route("/projects", methods=["GET", "POST"])
@@ -105,6 +126,15 @@ def delete_project(project_id):
 
 @app.route("/test-cases")
 def test_cases():
+    search_text = request.args.get("q", "").strip()
+    priority_filter = request.args.get("priority", "")
+    result_filter = request.args.get("result", "")
+    if priority_filter not in {"", "Low", "Medium", "High", "Critical"}:
+        priority_filter = ""
+    if result_filter not in {"", "Passed", "Failed", "Blocked"}:
+        result_filter = ""
+    search_active = bool(search_text or priority_filter or result_filter)
+
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
 
@@ -138,13 +168,70 @@ def test_cases():
         """
     ).fetchall()
 
+    search_results = []
+    if search_active:
+        conditions = []
+        parameters = []
+
+        if search_text:
+            search_pattern = f"%{search_text}%"
+            conditions.append(
+                "(test_cases.title LIKE ? OR test_cases.steps LIKE ? "
+                "OR test_cases.expected_result LIKE ? OR projects.name LIKE ? "
+                "OR COALESCE(test_suites.name, '') LIKE ?)"
+            )
+            parameters.extend([search_pattern] * 5)
+
+        if priority_filter in {"Low", "Medium", "High", "Critical"}:
+            conditions.append("test_cases.priority = ?")
+            parameters.append(priority_filter)
+
+        if result_filter in {"Passed", "Failed", "Blocked"}:
+            conditions.append(
+                "EXISTS ("
+                "SELECT 1 FROM test_executions filtered_execution "
+                "WHERE filtered_execution.test_case_id = test_cases.id "
+                "AND filtered_execution.result = ?"
+                ")"
+            )
+            parameters.append(result_filter)
+
+        search_results = connection.execute(
+            f"""
+            SELECT test_cases.id, test_cases.title, test_cases.steps,
+                   test_cases.expected_result, test_cases.priority,
+                   projects.name AS project_name,
+                   test_suites.id AS suite_id,
+                   test_suites.name AS suite_name,
+                   COALESCE(
+                       (
+                           SELECT latest_execution.result
+                           FROM test_executions latest_execution
+                           WHERE latest_execution.test_case_id = test_cases.id
+                           ORDER BY latest_execution.executed_at DESC,
+                                    latest_execution.id DESC
+                           LIMIT 1
+                       ),
+                       'Not executed'
+                   ) AS latest_result
+            FROM test_cases
+            JOIN projects ON projects.id = test_cases.project_id
+            LEFT JOIN test_suites ON test_suites.id = test_cases.suite_id
+            WHERE {' AND '.join(conditions)}
+            ORDER BY projects.name, test_suites.name, test_cases.title
+            """,
+            parameters
+        ).fetchall()
+
     connection.close()
 
     return render_template(
         "test_cases.html",
         projects=projects,
         suites=suites,
-        unassigned_test_cases=unassigned_test_cases
+        unassigned_test_cases=unassigned_test_cases,
+        search_results=search_results,
+        search_active=search_active
     )
 
 
@@ -455,6 +542,15 @@ def defects():
 
         return redirect(url_for("defects"))
 
+    search_text = request.args.get("q", "").strip()
+    severity_filter = request.args.get("severity", "")
+    status_filter = request.args.get("status", "")
+    if severity_filter not in {"", "Low", "Medium", "High", "Critical"}:
+        severity_filter = ""
+    if status_filter not in {"", "Open", "In Progress", "Fixed", "Closed"}:
+        status_filter = ""
+    search_active = bool(search_text or severity_filter or status_filter)
+
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
 
@@ -499,13 +595,57 @@ def defects():
         """
     ).fetchall()
 
+    search_results = []
+    if search_active:
+        conditions = []
+        parameters = []
+
+        if search_text:
+            search_pattern = f"%{search_text}%"
+            conditions.append(
+                "(defects.title LIKE ? OR defects.description LIKE ? "
+                "OR defects.reproduction_steps LIKE ? "
+                "OR test_cases.title LIKE ? OR projects.name LIKE ? "
+                "OR COALESCE(test_suites.name, '') LIKE ?)"
+            )
+            parameters.extend([search_pattern] * 6)
+
+        if severity_filter:
+            conditions.append("defects.severity = ?")
+            parameters.append(severity_filter)
+
+        if status_filter:
+            conditions.append("defects.status = ?")
+            parameters.append(status_filter)
+
+        search_results = connection.execute(
+            f"""
+            SELECT defects.id, defects.title, defects.description,
+                   defects.severity, defects.priority, defects.status,
+                   test_cases.id AS test_case_id,
+                   test_cases.suite_id AS suite_id,
+                   test_cases.title AS test_case_title,
+                   projects.name AS project_name,
+                   test_suites.name AS suite_name
+            FROM defects
+            JOIN test_cases ON test_cases.id = defects.test_case_id
+            JOIN projects ON projects.id = test_cases.project_id
+            LEFT JOIN test_suites ON test_suites.id = test_cases.suite_id
+            WHERE {' AND '.join(conditions)}
+            ORDER BY defects.id DESC
+            """,
+            parameters
+        ).fetchall()
+
     connection.close()
 
     return render_template(
         "defects.html",
         failed_tests=failed_tests,
         defect_suites=defect_suites,
-        unassigned_defects=unassigned_defects
+        unassigned_defects=unassigned_defects,
+        search_results=search_results,
+        search_active=search_active
     )
 
 
@@ -719,7 +859,10 @@ def delete_execution(execution_id):
 
 @app.route("/reports")
 def reports():
-    return render_template("reports.html")
+    return render_template(
+        "reports.html",
+        stats=get_reporting_stats()
+    )
 
 
 if __name__ == "__main__":

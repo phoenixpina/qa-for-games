@@ -4,33 +4,43 @@
 
 {% block content %}
 <section class="page-heading">
-    <p class="eyebrow">Video game quality assurance</p>
+    <p class="eyebrow">QA For Games overview</p>
     <h1>Dashboard</h1>
-    <p>View the current testing status for your game projects.</p>
+    <p>Review the current testing progress and open defects.</p>
 </section>
 
-<section class="summary-grid">
-    <div class="summary-card">
-        <span>Projects</span>
-        <strong>0</strong>
+<section class="content-card">
+    <h2>Testing Summary</h2>
+    <div class="project-item">
+        <h3>{{ stats['total_test_cases'] }}</h3>
+        <p>Total test cases</p>
     </div>
-    <div class="summary-card">
-        <span>Test Cases</span>
-        <strong>0</strong>
+    <div class="project-item">
+        <h3>{{ stats['total_test_executions'] }}</h3>
+        <p>Total test executions</p>
     </div>
-    <div class="summary-card">
-        <span>Failed Tests</span>
-        <strong>0</strong>
+    <div class="project-item">
+        <h3>{{ stats['passed_tests'] }}</h3>
+        <p>Passed executions</p>
     </div>
-    <div class="summary-card">
-        <span>Open Defects</span>
-        <strong>0</strong>
+    <div class="project-item">
+        <h3>{{ stats['failed_tests'] }}</h3>
+        <p>Failed executions</p>
+    </div>
+    <div class="project-item">
+        <h3>{{ stats['blocked_tests'] }}</h3>
+        <p>Blocked executions</p>
+    </div>
+    <div class="project-item">
+        <h3>{{ stats['open_defects'] }}</h3>
+        <p>Open defects</p>
     </div>
 </section>
 
 <section class="content-card">
-    <h2>Getting started</h2>
-    <p>Create a project to begin organizing test suites, test cases, test results, and defects.</p>
-    <a class="button" href="{{ url_for('projects') }}">View Projects</a>
+    <h2>Continue Testing</h2>
+    <p><a class="button" href="{{ url_for('test_cases') }}">View Test Cases</a></p>
+    <p><a class="button" href="{{ url_for('defects') }}">View Defects</a></p>
+    <p><a class="button" href="{{ url_for('reports') }}">Open Full Reports</a></p>
 </section>
 {% endblock %}

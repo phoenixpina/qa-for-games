@@ -14,7 +14,7 @@
 
     {% if defects %}
         {% for defect in defects %}
-            <div class="project-item">
+            <div class="project-item" id="defect-{{ defect['id'] }}">
                 <p class="eyebrow">
                     Test case:
                     <a href="{{ url_for('suite_detail', suite_id=defect['suite_id']) }}#test-case-{{ defect['test_case_id'] }}">

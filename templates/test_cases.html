@@ -10,6 +10,57 @@
 </section>
 
 <section class="content-card">
+    <h2>Search and Filter Test Cases</h2>
+    <form method="get">
+        <label for="test-case-search">Search</label>
+        <input id="test-case-search" name="q" type="search"
+               value="{{ request.args.get('q', '') }}"
+               placeholder="Search titles, steps, projects, or suites">
+
+        <label for="priority-filter">Priority</label>
+        <select id="priority-filter" name="priority">
+            <option value="">All priorities</option>
+            {% for value in ['Low', 'Medium', 'High', 'Critical'] %}
+                <option value="{{ value }}" {% if request.args.get('priority') == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+
+        <label for="result-filter">Execution result</label>
+        <select id="result-filter" name="result">
+            <option value="">All results</option>
+            {% for value in ['Passed', 'Failed', 'Blocked'] %}
+                <option value="{{ value }}" {% if request.args.get('result') == value %}selected{% endif %}>{{ value }}</option>
+            {% endfor %}
+        </select>
+
+        <button class="button" type="submit">Search Test Cases</button>
+        {% if search_active %}
+            <a class="button" href="{{ url_for('test_cases') }}">Clear Search</a>
+        {% endif %}
+    </form>
+</section>
+
+{% if search_active %}
+<section class="content-card">
+    <h2>Test Case Search Results</h2>
+    {% if search_results %}
+        {% for test_case in search_results %}
+            <div class="project-item">
+                <p class="eyebrow">{{ test_case['project_name'] }} - {{ test_case['suite_name'] or 'Unassigned' }}</p>
+                <h3>{{ test_case['title'] }}</h3>
+                <p><strong>Priority:</strong> {{ test_case['priority'] }}</p>
+                <p><strong>Latest result:</strong> {{ test_case['latest_result'] }}</p>
+                {% if test_case['suite_id'] %}
+                    <a class="button" href="{{ url_for('suite_detail', suite_id=test_case['suite_id']) }}#test-case-{{ test_case['id'] }}">Open Test Case</a>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state"><p>No test cases matched your search or filters.</p></div>
+    {% endif %}
+</section>
+{% else %}
+<section class="content-card">
     <h2>Create a Test Suite</h2>
     {% if projects %}
         <form method="post" action="{{ url_for('create_suite') }}">
@@ -65,5 +116,6 @@
         </div>
     {% endfor %}
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}
