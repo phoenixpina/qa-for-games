@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - QA For Games{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Create Account</h1>
+    <p>Create an account to use QA For Games.</p>
+</section>
+
+<section class="content-card">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autofocus>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" minlength="8" required>
+        <p>Password must contain at least 8 characters.</p>
+
+        <button class="button" type="submit">Create Account</button>
+    </form>
+
+    <p>Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</section>
+{% endblock %}

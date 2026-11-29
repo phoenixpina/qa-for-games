@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}Log In - QA For Games{% endblock %}
+
+{% block content %}
+<section class="page-heading">
+    <h1>Log In</h1>
+    <p>Sign in to access QA For Games.</p>
+</section>
+
+<section class="content-card">
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            {% for message in messages %}
+                <p>{{ message }}</p>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <form method="post">
+        <label for="username">Username</label>
+        <input id="username" name="username" type="text" required autofocus>
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" required>
+
+        <button class="button" type="submit">Log In</button>
+    </form>
+
+    <p>Need an account? <a href="{{ url_for('register') }}">Create one</a></p>
+</section>
+{% endblock %}

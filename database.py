@@ -10,13 +10,34 @@ def initialize_database():
 
     connection.execute(
         """
-        CREATE TABLE IF NOT EXISTS projects (
+        CREATE TABLE IF NOT EXISTS users (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
-            name TEXT NOT NULL,
-            description TEXT
+            username TEXT NOT NULL UNIQUE,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         )
         """
     )
+
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            description TEXT,
+            owner_id INTEGER
+        )
+        """
+    )
+
+    project_columns = {
+        row[1]
+        for row in connection.execute("PRAGMA table_info(projects)").fetchall()
+    }
+    if "owner_id" not in project_columns:
+        connection.execute(
+            "ALTER TABLE projects ADD COLUMN owner_id INTEGER"
+        )
 
     connection.execute(
         """
