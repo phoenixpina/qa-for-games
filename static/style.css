@@ -369,6 +369,16 @@ form[style*="inline"] {
     font-size: 0.9rem;
 }
 
+.defect-attachment {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: block;
+    margin: 12px 0 18px;
+    max-height: 420px;
+    max-width: 100%;
+    object-fit: contain;
+}
+
 /* 8. Dashboard and reports */
 .content-card .project-item h3:first-child {
     color: var(--blue-700);

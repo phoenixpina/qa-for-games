@@ -117,6 +117,15 @@ def initialize_database():
         """
     )
 
+    defect_columns = {
+        row[1]
+        for row in connection.execute("PRAGMA table_info(defects)").fetchall()
+    }
+    if "attachment_filename" not in defect_columns:
+        connection.execute(
+            "ALTER TABLE defects ADD COLUMN attachment_filename TEXT"
+        )
+
     connection.commit()
     connection.close()
 

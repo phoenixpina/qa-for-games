@@ -36,6 +36,12 @@
                 <p><strong>Reproduction steps:</strong></p>
                 <p class="preserved-text">{{ defect['reproduction_steps'] }}</p>
                 <p><strong>Status:</strong> {{ defect['status'] }}</p>
+                {% if defect['attachment_filename'] %}
+                    <p><strong>Attached screenshot:</strong></p>
+                    <img class="defect-attachment"
+                         src="{{ url_for('static', filename='uploads/defects/' ~ defect['attachment_filename']) }}"
+                         alt="Screenshot attached to {{ defect['title'] }}">
+                {% endif %}
 
                 <form method="post" action="{{ url_for('update_defect_status', defect_id=defect['id']) }}">
                     <label for="status-{{ defect['id'] }}">Update status</label>

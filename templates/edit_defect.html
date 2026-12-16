@@ -3,7 +3,7 @@
 {% block content %}
 <section class="page-heading"><h1>Edit Defect</h1></section>
 <section class="content-card">
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
         <label for="title">Defect title</label>
         <input id="title" name="title" value="{{ defect['title'] }}" required>
         <label for="description">Description</label>
@@ -32,6 +32,9 @@
                 <option value="{{ value }}" {% if value == defect['status'] %}selected{% endif %}>{{ value }}</option>
             {% endfor %}
         </select>
+        <label for="attachment">Replace screenshot (optional)</label>
+        <input id="attachment" name="attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+        <small>Leave blank to keep the current screenshot.</small>
         <button class="button" type="submit">Save Changes</button>
         <a class="button" href="{{ url_for('defects') }}">Cancel</a>
     </form>

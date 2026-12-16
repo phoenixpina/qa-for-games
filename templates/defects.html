@@ -65,7 +65,7 @@
 <section class="content-card">
     <h2>Report a Defect</h2>
     {% if failed_tests %}
-        <form method="post">
+        <form method="post" enctype="multipart/form-data">
             <label for="test_case_id">Failed test case</label>
             <select id="test_case_id" name="test_case_id" required>
                 <option value="">Select a failed test case</option>
@@ -107,6 +107,10 @@
                 <option value="Medium">Medium</option>
                 <option value="High">High</option>
             </select>
+
+            <label for="attachment">Screenshot (optional)</label>
+            <input id="attachment" name="attachment" type="file" accept="image/png,image/jpeg,image/gif,image/webp">
+            <small>Attach a PNG, JPG, GIF, or WEBP screenshot.</small>
 
             <button class="button" type="submit">Create Defect</button>
         </form>

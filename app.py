@@ -1,15 +1,42 @@
 import sqlite3
 import os
+import uuid
 from functools import wraps
 from flask import (
     Flask, render_template, request, redirect, url_for,
     session, flash
 )
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.utils import secure_filename
 from database import DATABASE, initialize_database
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "dev-only-change-this-key")
+app.config["UPLOAD_FOLDER"] = os.path.join(
+    app.root_path, "static", "uploads", "defects"
+)
+
+ALLOWED_IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp"}
+
+
+def save_defect_attachment(uploaded_file):
+    """Save a valid defect screenshot and return its stored filename."""
+    if uploaded_file is None or not uploaded_file.filename:
+        return None
+
+    original_name = secure_filename(uploaded_file.filename)
+    if (
+        not original_name
+        or "." not in original_name
+        or original_name.rsplit(".", 1)[1].lower()
+        not in ALLOWED_IMAGE_EXTENSIONS
+    ):
+        return False
+
+    os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+    stored_name = f"{uuid.uuid4().hex}_{original_name}"
+    uploaded_file.save(os.path.join(app.config["UPLOAD_FOLDER"], stored_name))
+    return stored_name
 
 
 def login_required(view):
@@ -743,6 +770,11 @@ def defects():
         actual_result = request.form.get("actual_result", "").strip()
         severity = request.form.get("severity")
         priority = request.form.get("priority")
+        attachment_filename = save_defect_attachment(request.files.get("attachment"))
+
+        if attachment_filename is False:
+            flash("Only PNG, JPG, JPEG, GIF, and WEBP images can be attached.")
+            return redirect(url_for("defects"))
 
         allowed_severities = {"Low", "Medium", "High", "Critical"}
         allowed_priorities = {"Low", "Medium", "High"}
@@ -774,9 +806,10 @@ def defects():
                 """
                 INSERT INTO defects (
                     test_case_id, title, description, reproduction_steps,
-                    expected_result, actual_result, severity, priority
+                    expected_result, actual_result, severity, priority,
+                    attachment_filename
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     test_case_id,
@@ -787,6 +820,7 @@ def defects():
                     actual_result,
                     severity,
                     priority,
+                    attachment_filename,
                 )
             )
             connection.commit()
@@ -933,7 +967,7 @@ def defect_suite_detail(suite_id):
         SELECT defects.id, defects.title, defects.description,
                defects.reproduction_steps, defects.expected_result,
                defects.actual_result, defects.severity, defects.priority,
-               defects.status, defects.created_at,
+               defects.status, defects.created_at, defects.attachment_filename,
                test_cases.id AS test_case_id,
                test_cases.suite_id AS suite_id,
                test_cases.title AS test_case_title
@@ -1007,7 +1041,7 @@ def edit_defect(defect_id):
         SELECT defects.id, defects.title, defects.description,
                defects.reproduction_steps, defects.expected_result,
                defects.actual_result, defects.severity, defects.priority,
-               defects.status
+               defects.status, defects.attachment_filename
         FROM defects
         JOIN test_cases ON test_cases.id = defects.test_case_id
         JOIN projects ON projects.id = test_cases.project_id
@@ -1028,6 +1062,12 @@ def edit_defect(defect_id):
         severity = request.form.get("severity")
         priority = request.form.get("priority")
         status = request.form.get("status")
+        attachment_filename = save_defect_attachment(request.files.get("attachment"))
+
+        if attachment_filename is False:
+            flash("Only PNG, JPG, JPEG, GIF, and WEBP images can be attached.")
+            connection.close()
+            return render_template("edit_defect.html", defect=defect)
 
         if (
             title and description and reproduction_steps
@@ -1041,7 +1081,8 @@ def edit_defect(defect_id):
                 UPDATE defects
                 SET title = ?, description = ?, reproduction_steps = ?,
                     expected_result = ?, actual_result = ?, severity = ?,
-                    priority = ?, status = ?
+                    priority = ?, status = ?,
+                    attachment_filename = COALESCE(?, attachment_filename)
                 WHERE id = ? AND test_case_id IN (
                     SELECT test_cases.id
                     FROM test_cases JOIN projects ON projects.id = test_cases.project_id
@@ -1051,6 +1092,7 @@ def edit_defect(defect_id):
                 (
                     title, description, reproduction_steps, expected_result,
                     actual_result, severity, priority, status,
+                    attachment_filename,
                     defect_id, current_user_id()
                 )
             )
