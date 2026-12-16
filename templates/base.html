@@ -7,9 +7,13 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
-    <header class="top-bar">
-        <a class="brand" href="{{ url_for('dashboard') }}">QA For Games</a>
+    <section class="site-banner" aria-label="QA For Games">
+        <img src="{{ url_for('static', filename='images/controller-left.svg') }}" alt="">
+        <h1>QA For Games</h1>
+        <img src="{{ url_for('static', filename='images/controller-right.svg') }}" alt="">
+    </section>
 
+    <header class="top-bar">
         <nav class="navigation">
             <a href="{{ url_for('dashboard') }}">Dashboard</a>
             <a href="{{ url_for('projects') }}">Projects</a>

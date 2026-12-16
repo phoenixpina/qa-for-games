@@ -67,7 +67,36 @@ a:hover {
     color: var(--blue-900);
 }
 
-/* 3. Navigation */
+/* 3. Site banner and navigation */
+.site-banner {
+    align-items: center;
+    background: linear-gradient(135deg, #dff3ff, #ffffff 50%, #dff3ff);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 28px;
+    justify-content: center;
+    min-height: 150px;
+    padding: 20px 24px;
+}
+
+.site-banner h1 {
+    color: var(--blue-900);
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    letter-spacing: 0.03em;
+    margin: 0;
+    text-align: center;
+}
+
+.site-banner img {
+    height: 76px;
+    object-fit: contain;
+    width: 116px;
+}
+
+.site-banner img:first-child {
+    transform: scaleX(-1);
+}
+
 .top-bar {
     align-items: center;
     background: var(--blue-900);
@@ -90,36 +119,36 @@ a:hover {
     color: var(--blue-100);
 }
 
-nav {
+.navigation {
     align-items: center;
-    background: var(--blue-900);
-    box-shadow: 0 2px 12px rgba(23, 50, 77, 0.16);
+    background: transparent;
+    box-shadow: none;
     display: flex;
     gap: 22px;
-    min-height: 68px;
-    padding: 12px max(24px, calc((100% - var(--content-width)) / 2));
+    min-height: auto;
+    padding: 0;
 }
 
-nav a {
+.navigation a {
     color: #eaf6ff;
     font-size: 0.95rem;
     font-weight: 600;
     text-decoration: none;
 }
 
-nav a:hover {
+.navigation a:hover {
     color: var(--white);
     text-decoration: underline;
     text-underline-offset: 4px;
 }
 
-nav a:first-child {
+.navigation a:first-child {
     color: var(--white);
     font-size: 1.15rem;
     margin-right: auto;
 }
 
-nav span {
+.navigation span {
     color: #c9e4f5;
     font-size: 0.9rem;
 }
@@ -399,6 +428,17 @@ form[style*="inline"] {
         flex-wrap: wrap;
         gap: 10px 16px;
         padding: 14px 16px;
+    }
+
+    .site-banner {
+        gap: 12px;
+        min-height: 120px;
+        padding: 16px 12px;
+    }
+
+    .site-banner img {
+        height: 52px;
+        width: 72px;
     }
 
     .brand {
